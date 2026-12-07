@@ -12,6 +12,7 @@ import java.awt.GridLayout;
 import java.awt.Dimension;
 import javax.swing.*;
 import observer.*;
+import java.io.IOException;
 
 public class MainWindow extends JFrame {
 
@@ -326,10 +327,20 @@ public class MainWindow extends JFrame {
                 notificaciones.getDocument().getLength());
     }
 
-    // Notifica a los observadores cuando llega un mensaje
+    // Distribuye los mensajes recibidos del servidor
     private void recibirMensaje(String mensaje) {
 
         subject.notificarObservadores(mensaje);
+
+        if (mensaje.startsWith("END|")) {
+
+            cliente.desconectar();
+
+            conexion.setText("OFFLINE");
+            conexion.setForeground(GameTheme.ALERTA);
+
+            entradaComandos.setEditable(false);
+        }
     }
 
     // Devuelve las estadisticas actuales
@@ -341,15 +352,6 @@ public class MainWindow extends JFrame {
                 + "Estructuras: " + estructuras.getText() + "\n"
                 + "Impactos: " + impactos.getText() + "\n"
                 + "Descubiertas: " + descubiertas.getText() + "\n";
-    }
-
-    public static void main(String[] args) {
-
-        SwingUtilities.invokeLater(() -> {
-
-            MainWindow ventana = new MainWindow();
-            ventana.setVisible(true);
-        });
     }
     
     // Registra los observadores de la interfaz
@@ -364,5 +366,50 @@ public class MainWindow extends JFrame {
 
         subject.agregarObservador(
                 new AlertObserver(this::mostrarNotificacion));
+    }
+    
+    // Conecta con el servidor sin bloquear la ventana
+    private void conectarServidor(String ip, int puerto) {
+
+        conexion.setText("CONNECTING");
+
+        new Thread(() -> {
+
+            try {
+
+                cliente.conectar(ip, puerto);
+
+                SwingUtilities.invokeLater(() -> {
+
+                    conexion.setText("ONLINE");
+                    conexion.setForeground(GameTheme.VERDE);
+
+                    mostrarMensaje("Conexion establecida.");
+                });
+
+            } catch (IOException e) {
+
+                SwingUtilities.invokeLater(() -> {
+
+                    conexion.setText("OFFLINE");
+                    conexion.setForeground(GameTheme.ALERTA);
+
+                    mostrarMensaje("No se pudo conectar al servidor.");
+                });
+            }
+
+        }).start();
+    }
+    
+        public static void main(String[] args) {
+
+        SwingUtilities.invokeLater(() -> {
+
+            MainWindow ventana = new MainWindow();
+
+            ventana.setVisible(true);
+
+            ventana.conectarServidor("localhost", 5050);
+        });
     }
 }

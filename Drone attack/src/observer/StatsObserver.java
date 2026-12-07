@@ -28,21 +28,26 @@ public class StatsObserver implements GameObserver {
     @Override
     public void actualizar(String mensaje) {
 
-        // Solo procesa mensajes de estado
         if (!mensaje.startsWith("STATE|")) {
             return;
         }
 
-        String contenido = mensaje.substring(6);
-        String[] datos = contenido.split(";", -1);
+        // Separa los mapas de las estadisticas
+        String[] partes = mensaje.split("\\|", 4);
 
-        if (datos.length != 7) {
+        if (partes.length != 4) {
             return;
         }
 
-        // Actualiza las estadisticas de la ventana
+        // Obtiene los valores de las estadisticas
+        String[] datos = partes[3].split(";", -1);
+
+        if (datos.length != 5) {
+            return;
+        }
+
         energia.setText(datos[0] + " EN");
-        turno.setText(datos[1]);
+        turno.setText(datos[1].replace("_", " "));
         estructuras.setText(datos[2]);
         impactos.setText(datos[3]);
         descubiertas.setText(datos[4]);

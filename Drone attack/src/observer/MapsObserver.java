@@ -21,19 +21,19 @@ public class MapsObserver implements GameObserver {
     @Override
     public void actualizar(String mensaje) {
 
-        // Solo procesa mensajes de estado
         if (!mensaje.startsWith("STATE|")) {
             return;
         }
 
-        String[] datos = mensaje.substring(6).split(";", -1);
+        String[] partes = mensaje.split("\\|", 4);
 
-        if (datos.length != 7) {
+        if (partes.length != 4) {
             return;
         }
 
-        char[][] propio = convertirMapa(datos[5]);
-        char[][] enemigo = convertirMapa(datos[6]);
+        // Obtiene los dos mapas enviados por el servidor
+        char[][] propio = convertirMapa(partes[1]);
+        char[][] enemigo = convertirMapa(partes[2]);
 
         if (propio != null && enemigo != null
                 && propio.length == enemigo.length) {
@@ -43,24 +43,33 @@ public class MapsObserver implements GameObserver {
         }
     }
 
-    // Convierte el texto recibido en una matriz
+    // Convierte el texto del servidor en una matriz
     private char[][] convertirMapa(String texto) {
 
-        String[] filas = texto.split(",", -1);
-
+        String[] filas = texto.split(";", -1);
         int tamano = filas.length;
+
+        if (tamano < 5 || tamano > 15) {
+            return null;
+        }
 
         char[][] mapa = new char[tamano][tamano];
 
         for (int i = 0; i < tamano; i++) {
 
-            if (filas[i].length() != tamano) {
+            String[] celdas = filas[i].split(",", -1);
+
+            if (celdas.length != tamano) {
                 return null;
             }
 
             for (int j = 0; j < tamano; j++) {
 
-                mapa[i][j] = filas[i].charAt(j);
+                if (celdas[j].length() != 1) {
+                    return null;
+                }
+
+                mapa[i][j] = celdas[j].charAt(0);
             }
         }
 
